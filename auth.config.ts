@@ -5,43 +5,63 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import Facebook from "next-auth/providers/facebook";
 import Github from "next-auth/providers/github";
-import { AuthError, NextAuthConfig } from "next-auth";
+import { NextAuthConfig } from "next-auth";
 
 export default {
   providers: [
-    Facebook,
-    Github({
-      clientId: process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID,
-      clientSecret: process.env.NEXT_PUBLIC_GITHUB_CLIENT_SECRET,
-    }),
-    Google({
-      clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
-      clientSecret: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET,
-    }),
+    // Configurar providers solo si las variables de entorno están disponibles
+    ...(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
+      ? [
+          Github({
+            clientId: process.env.GITHUB_CLIENT_ID,
+            clientSecret: process.env.GITHUB_CLIENT_SECRET,
+          }),
+        ]
+      : []),
+    ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+      ? [
+          Google({
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+          }),
+        ]
+      : []),
+    ...(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET
+      ? [
+          Facebook({
+            clientId: process.env.FACEBOOK_CLIENT_ID,
+            clientSecret: process.env.FACEBOOK_CLIENT_SECRET,
+          }),
+        ]
+      : []),
     CredentialsProvider({
       async authorize(credentials) {
-        try {
-          const validateFields = LoginSchema.safeParse(credentials);
-          if (validateFields.success) {
-            const { email, password } = validateFields.data;
-            const user = await getUserByEmail(email);
-            if (!user || !user.password) return null;
+        const validateFields = LoginSchema.safeParse(credentials);
 
-            const passwordsMatch = await bcrypt.compare(
-              password,
-              user.password
-            );
-            if (passwordsMatch) {
-              return user;
-            }
-          }
-          throw new Error("User not found");
-        } catch (error) {
-          if (error instanceof AuthError) {
-            console.error("asdasd" + error.type);
-          }
-          throw error;
+        if (!validateFields.success) {
+          return null;
         }
+
+        const { email, password } = validateFields.data;
+        const user = await getUserByEmail(email);
+
+        // No revelar si el usuario existe o no por seguridad
+        if (!user || !user.password) {
+          return null;
+        }
+
+        const passwordsMatch = await bcrypt.compare(password, user.password);
+
+        if (!passwordsMatch) {
+          return null;
+        }
+
+        return {
+          id: user.id,
+          email: user.email!,
+          name: user.name,
+          role: user.role,
+        };
       },
     }),
   ],

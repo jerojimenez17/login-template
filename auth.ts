@@ -1,9 +1,8 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import NextAuth from "next-auth";
 import authConfig from "./auth.config";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { db } from "@/lib/db";
-import { getUserById } from "./data/user";
+import { getUserById } from "@/data/user";
 import { UserRole } from "@prisma/client";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -20,17 +19,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   callbacks: {
-    // async signIn({ user }) {
-    //   if (user.id) {
-    //     const existingUser = await getUserById(user.id);
-    //     if (!existingUser || !existingUser.emailVerified) {
-    //       return false;
-    //     }
-    //   }
-    //   return true;
-    // },
     async signIn({ user, account }) {
+      // Permitir inicio de sesión con OAuth (Google, GitHub, etc.)
       if (account?.provider !== "credentials") return true;
+
+      // Para credenciales, verificar que el email esté verificado
       if (account.provider === "credentials" && user.id) {
         const existingUser = await getUserById(user.id);
         if (!existingUser?.emailVerified) return false;
@@ -51,7 +44,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const existingUser = await getUserById(token.sub);
       if (!existingUser) return token;
       token.role = existingUser.role;
-      console.log({ token });
       return token;
     },
   },

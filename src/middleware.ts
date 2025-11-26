@@ -5,29 +5,34 @@ export default auth((req) => {
   const { nextUrl } = req;
 
   const isLoggedIn = !!req.auth;
-  console.log(nextUrl.pathname);
   const isApiAuthRoute = nextUrl.pathname.startsWith(apiAuthPrefix);
   const isPublicRoute = publicRoutes.includes(nextUrl.pathname);
   const isAuthRoute = authRoutes.includes(nextUrl.pathname);
+
+  // Permitir acceso a rutas de API de autenticación
   if (isApiAuthRoute) {
     return;
   }
+
+  // Permitir acceso a rutas de catálogo (puedes personalizar esto)
   if (nextUrl.pathname.includes("/catalogo")) {
     return;
   }
-  console.log({ isLoggedIn });
-  console.log({ isPublicRoute });
+
+  // Si está en ruta de autenticación y ya está logueado, redirigir
   if (isAuthRoute) {
     if (isLoggedIn) {
-      // return NextResponse.redirect(new URL("/settings", nextUrl).toString());
-      // return NextResponse.rewrite(new URL("/settings", nextUrl).toString());
       return Response.redirect(new URL("/orders", nextUrl));
     }
     return;
   }
+
+  // Si no está logueado y no es ruta pública, redirigir a login
   if (!isLoggedIn && !isPublicRoute) {
-    // return NextResponse.rewrite(new URL("/auth/login", nextUrl).toString());
-    return Response.redirect(new URL("/auth/login", nextUrl));
+    const callbackUrl = encodeURIComponent(nextUrl.pathname + nextUrl.search);
+    return Response.redirect(
+      new URL(`/auth/login?callbackUrl=${callbackUrl}`, nextUrl)
+    );
   }
   return;
 });
