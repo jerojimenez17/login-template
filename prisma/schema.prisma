@@ -1,9 +1,8 @@
 // prisma/schema.prisma
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
-  // uncomment next line if you use Prisma <5.10
-  // directUrl = env("DATABASE_URL_UNPOOLED")
+  // En Prisma 7+, la URL de conexión se configura en prisma.config.ts para migraciones
+  // y se pasa al constructor de PrismaClient en src/lib/db.ts
 }
 
 generator client {
@@ -27,6 +26,8 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
 }
 
 enum UserRole {
@@ -38,11 +39,18 @@ model User {
   id            String    @id @default(cuid())
   name          String?
   email         String?   @unique
+  emailVerified DateTime?
   password      String?
   role          UserRole  @default(USER)
-  emailVerified DateTime?
   image         String?
-  accounts      Account[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts Account[]
+
+  @@index([email])
+  @@index([role])
+  @@map("users")
 }
 
 model VerificationToken {
@@ -52,4 +60,8 @@ model VerificationToken {
   expires DateTime
 
   @@unique([email, token])
+  @@index([email])
+  @@index([token])
+  @@index([expires])
+  @@map("verification_tokens")
 }

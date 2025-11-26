@@ -1,19 +1,42 @@
 import * as z from "zod";
 
 export const LoginSchema = z.object({
-  email: z.string().email({ message: "Email es obligatorio" }),
+  email: z
+    .string()
+    .min(1, { message: "El email es obligatorio" })
+    .email({ message: "Email inválido" })
+    .toLowerCase()
+    .trim(),
   password: z.string().min(1, {
-    message: "Contraseña es obligatorio",
+    message: "La contraseña es obligatoria",
   }),
 });
+
 export const RegisterSchema = z.object({
-  email: z.string().email({ message: "Email es obligatorio" }),
-  password: z.string().min(6, {
-    message: "6 caracteres minimo",
-  }),
-  name: z.string().min(1, {
-    message: "Nombre es obligatorio",
-  }),
+  email: z
+    .string()
+    .min(1, { message: "El email es obligatorio" })
+    .email({ message: "Email inválido" })
+    .toLowerCase()
+    .trim(),
+  password: z
+    .string()
+    .min(8, { message: "La contraseña debe tener al menos 8 caracteres" })
+    .regex(/[A-Z]/, {
+      message: "La contraseña debe contener al menos una mayúscula",
+    })
+    .regex(/[a-z]/, {
+      message: "La contraseña debe contener al menos una minúscula",
+    })
+    .regex(/[0-9]/, {
+      message: "La contraseña debe contener al menos un número",
+    }),
+  name: z
+    .string()
+    .min(1, { message: "El nombre es obligatorio" })
+    .min(2, { message: "El nombre debe tener al menos 2 caracteres" })
+    .max(50, { message: "El nombre no puede exceder 50 caracteres" })
+    .trim(),
 });
 export const UnitsSchema = z.object({
   amount: z.number().min(1, { message: "La cantidad es obligatoria" }),
